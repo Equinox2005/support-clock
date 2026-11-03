@@ -1,0 +1,15 @@
+{
+  "name": "support-clock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that shows when a used laptop, Chromebook, phone or graphics card stops getting updates.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/run.js",
+    "data": "node scripts/build-data.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

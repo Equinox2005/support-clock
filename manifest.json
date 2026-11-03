@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Support Clock",
+  "version": "0.1.0",
+  "description": "Shows when a used laptop, Chromebook, phone or graphics card stops getting updates, right on the listing.",
+  "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Support Clock",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.amazon.com/*",
+        "https://*.amazon.ca/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.amazon.com.au/*",
+        "https://*.amazon.de/*",
+        "https://*.amazon.fr/*",
+        "https://*.amazon.it/*",
+        "https://*.amazon.es/*",
+        "https://*.amazon.in/*",
+        "https://*.ebay.com/*",
+        "https://*.ebay.ca/*",
+        "https://*.ebay.co.uk/*",
+        "https://*.ebay.com.au/*",
+        "https://*.ebay.de/*",
+        "https://*.walmart.com/*",
+        "https://*.walmart.ca/*",
+        "https://*.bestbuy.com/*",
+        "https://*.bestbuy.ca/*",
+        "https://*.newegg.com/*",
+        "https://*.newegg.ca/*",
+        "https://*.backmarket.com/*",
+        "https://*.backmarket.co.uk/*",
+        "https://*.backmarket.ca/*",
+        "https://*.backmarket.de/*",
+        "https://*.backmarket.fr/*",
+        "https://*.swappa.com/*"
+      ],
+      "js": ["src/content/sites.js", "src/content/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

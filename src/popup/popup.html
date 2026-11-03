@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Support Clock</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Support Clock</h1>
+      <span id="fetched"></span>
+    </header>
+
+    <section>
+      <h2>This page</h2>
+      <ul id="page" class="findings"></ul>
+      <p id="page-empty" class="muted" hidden>Nothing recognized here. Open a laptop, Chromebook, phone or graphics card listing on Amazon, eBay, Walmart, Best Buy, Newegg, Back Market or Swappa.</p>
+    </section>
+
+    <section>
+      <h2><label for="query">Look up a model</label></h2>
+      <form id="lookup">
+        <input id="query" type="search" placeholder="i5-7300U, Pixel 6, HP Chromebook 11 G5" autocomplete="off" />
+      </form>
+      <ul id="results" class="findings"></ul>
+      <p id="results-empty" class="muted" hidden>No match. Try the processor or the exact model name.</p>
+    </section>
+
+    <footer>
+      <label class="setting"><input id="only-warnings" type="checkbox" /> Only show the page panel when something needs attention</label>
+      <p class="muted">Data from Microsoft, Google, endoflife.date and NVIDIA. Nothing leaves your browser.</p>
+    </footer>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>
