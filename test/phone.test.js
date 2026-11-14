@@ -29,3 +29,18 @@ test('no false matches on Pixelbook or plain words', () => {
   assert.equal(name('Google Pixelbook Go'), null);
   assert.equal(name('Pixel art drawing tablet'), null);
 });
+
+test('Galaxy names that end in 5G also match without it', () => {
+  assert.equal(name('Samsung Galaxy S21 Ultra 128GB Phantom Black Unlocked (Renewed)'), 'Galaxy S21 Ultra 5G');
+  assert.equal(name('Samsung Galaxy S21 128GB Unlocked'), 'Galaxy S21 5G');
+  assert.equal(name('Samsung Galaxy Z Flip 3 128GB Cream'), 'Galaxy Z Flip3 5G');
+  assert.equal(name('Samsung Galaxy A14 64GB'), 'Galaxy A14');
+  assert.equal(name('Samsung Galaxy Z Fold 2 256GB'), 'Galaxy Z Fold 2');
+});
+
+test('short Samsung names do not match workstations, games or SSDs', () => {
+  assert.equal(name('HP Z2 Mini G4 Workstation Intel Core i7-8700 32GB 512GB SSD Windows 11 Pro (Renewed)'), null);
+  assert.equal(name('ASUS ROG Ally 7" 120Hz AMD Ryzen Z1 Extreme 512GB'), null);
+  assert.equal(name('Gears of War 4 - Xbox One'), null);
+  assert.equal(name('Samsung V-NAND SSD 860 EVO 500GB'), null);
+});

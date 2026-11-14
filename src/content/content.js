@@ -8,6 +8,8 @@
   const HOST_ID = 'support-clock';
   const MAX_DETAILS = 20000;
   let lastKey = '';
+  let found = [];
+  let shown = false;
 
   const text = (el) => (el?.innerText ?? el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -38,8 +40,9 @@
     button:focus-visible { outline: 2px solid #0969da; outline-offset: -2px; }
     .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; transform: translateY(-1px); background: #8c959f; }
     .ok .dot { background: #1a7f37; } .soon .dot { background: #bf8700; } .ended .dot { background: #cf222e; }
-    .headline { font-weight: 600; }
-    .model { color: #59636e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .what { flex: 1; min-width: 0; }
+    .headline { font-weight: 600; margin-right: 8px; }
+    .model { color: #59636e; display: inline-block; }
     .more { flex: none; color: #59636e; font-size: 12px; }
     .body { padding: 0 10px 9px 26px; color: #424a53; }
     .body p { margin: 0 0 4px; }
@@ -70,9 +73,11 @@
       button.setAttribute('aria-expanded', 'false');
       const dot = Object.assign(document.createElement('span'), { className: 'dot' });
       const headline = Object.assign(document.createElement('span'), { className: 'headline', textContent: finding.headline });
-      const model = Object.assign(document.createElement('span'), { className: 'model', textContent: finding.model, title: finding.model });
+      const model = Object.assign(document.createElement('span'), { className: 'model', textContent: finding.model });
+      const what = Object.assign(document.createElement('span'), { className: 'what' });
+      what.append(headline, model);
       const more = Object.assign(document.createElement('span'), { className: 'more', textContent: 'Details' });
-      button.append(dot, headline, model, more);
+      button.append(dot, what, more);
       const body = document.createElement('div');
       body.className = 'body';
       body.hidden = true;
@@ -90,23 +95,29 @@
       panel.append(row);
     }
     root.append(style, panel);
-    anchor.insertAdjacentElement('afterend', host);
+    // Amazon's title span sits inside an h1; the panel goes after the heading, not into it.
+    (anchor.closest('h1') ?? anchor).insertAdjacentElement('afterend', host);
   }
 
   async function scan() {
     if (!site.page.test(location.pathname)) {
       document.getElementById(HOST_ID)?.remove();
+      found = [];
+      // An empty title clears the toolbar badge. A rejection is the same orphaned-script case as below.
+      if (lastKey) chrome.runtime.sendMessage({ type: 'check', title: '' }).catch(() => {});
       lastKey = '';
       return;
     }
     const listing = read();
     if (!listing) return;
     const key = `${location.pathname}\n${listing.title}\n${listing.details.length}`;
-    if (key === lastKey && document.getElementById(HOST_ID)) return;
+    if (key === lastKey && (!shown || document.getElementById(HOST_ID))) return;
     lastKey = key;
     try {
-      const { findings = [] } = await chrome.runtime.sendMessage({ type: 'check', title: listing.title, details: listing.details });
-      render(listing.titleEl, findings);
+      const { findings = [], hidePanel } = await chrome.runtime.sendMessage({ type: 'check', title: listing.title, details: listing.details });
+      found = findings;
+      shown = findings.length > 0 && !hidePanel;
+      render(listing.titleEl, shown ? findings : []);
     } catch {
       // The extension was reloaded or updated; this page's copy of the script is orphaned.
     }
@@ -121,5 +132,12 @@
     if (records.every((r) => r.target.closest?.(`#${HOST_ID}`) || r.target.id === HOST_ID)) return;
     later();
   }).observe(document.documentElement, { childList: true, subtree: true });
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message.type === 'page') reply({ findings: found });
+  });
+  chrome.storage.onChanged.addListener(() => {
+    lastKey = '';
+    scan();
+  });
   scan();
 })();

@@ -20,9 +20,9 @@ export function findChrome() {
   return (candidates ?? []).find((path) => existsSync(path)) ?? null;
 }
 
-export async function launchChrome({ chromePath, profileDir, width = 1440, height = 900 }) {
+export async function launchChrome({ chromePath, profileDir, width = 1440, height = 900, headless = true }) {
   const args = [
-    '--headless',
+    ...(headless ? ['--headless'] : ['--window-position=60,40']),
     '--remote-debugging-pipe',
     '--enable-unsafe-extension-debugging',
     `--user-data-dir=${profileDir}`,
@@ -70,7 +70,7 @@ export async function launchChrome({ chromePath, profileDir, width = 1440, heigh
   };
 
   await send('Browser.getVersion');
-  return { send, events, close };
+  return { send, events, close, exited };
 }
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

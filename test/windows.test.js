@@ -26,6 +26,13 @@ test('generation written out instead of a model number', () => {
 test('storage sizes are not mistaken for model numbers', () => {
   assert.equal(verdict('Laptop i5 256GB SSD 8GB'), null);
   assert.equal(verdict('i7 16GB RAM 1TB'), null);
+  assert.equal(verdict('Microsoft Surface Pro 7 Core i5 128 GB SSD 8 GB RAM'), null);
+  assert.equal(verdict('HP 14 Laptop AMD Athlon Silver 128GB SSD 4GB'), null);
+  assert.equal(verdict('HP Laptop AMD Ryzen 5 256GB SSD 8GB RAM Windows 10'), null);
+  assert.equal(verdict('Dell Latitude i5 256G SSD 8G RAM laptop'), null);
+  assert.equal(verdict('Dell OptiPlex Micro Core Ultra 5 225T 16GB 512GB')[1], 'supported');
+  assert.deepEqual(verdict('Intel Core i5-8305G 8GB'), ['Intel Core i5-8305G', 'supported']);
+  assert.deepEqual(verdict('AMD Athlon 200GE 4GB'), ['AMD Athlon 200GE', 'unsupported']);
 });
 
 test('Core X, Core Ultra, Core Series and N-series chips', () => {
@@ -48,6 +55,10 @@ test('Celeron and Pentium series', () => {
   assert.equal(verdict('Pentium Gold G6400')[1], 'supported');
   assert.equal(verdict('Pentium G4560')[1], 'unsupported');
   assert.equal(verdict('Pentium N4200')[1], 'unsupported');
+  assert.equal(verdict('HP 14 Laptop Intel Pentium 6405U 4GB 128GB')[1], 'supported');
+  assert.equal(verdict('Intel Pentium 8505 Mini PC')[1], 'supported');
+  assert.equal(verdict('Pentium 6805')[1], 'supported');
+  assert.equal(verdict('Pentium 4415U')[1], 'unsupported');
 });
 
 test('Xeon workstation chips', () => {

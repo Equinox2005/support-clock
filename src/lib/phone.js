@@ -25,11 +25,21 @@ const ALIASES = { 'iPhone 17 Air': [/\biphone\s*air\b/g] };
 export function preparePhones(data) {
   const models = [];
   for (const family of ['iphone', 'pixel', 'galaxy']) {
-    for (const m of data[family]?.models ?? []) {
+    const list = data[family]?.models ?? [];
+    const names = new Set(list.map((m) => m.name.replace(/\s/g, '')));
+    for (const m of list) {
       // The 2016 Pixel is just "Pixel", which would match every Pixel listing.
       if (m.name === 'Pixel') continue;
+      // Samsung names without "Galaxy" in front (Z2, W23, Gear S3) and the
+      // one-letter "Galaxy V" match HP workstations, games and SSDs.
+      if (family === 'galaxy' && (!/^Galaxy .{2,}/.test(m.name) || /Gear/.test(m.name))) continue;
       const se = SE.find(([name]) => name === m.name);
       const patterns = se ? [se[1]] : [patternFor(m.name), ...(ALIASES[m.name] ?? [])];
+      // Listings often drop the "5G" ("Galaxy S21 Ultra"), so the short name gets a
+      // second pattern unless a plain model already has it. Spaces are ignored in
+      // that test because "Galaxy Z Fold 2" and "Galaxy Z Fold2 5G" are separate entries.
+      const plain = m.name.replace(/ 5G$/, '');
+      if (plain !== m.name && !names.has(plain.replace(/\s/g, ''))) patterns.push(patternFor(plain));
       models.push({ ...m, family, patterns, source: data[family].source });
     }
   }

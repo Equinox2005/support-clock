@@ -51,8 +51,6 @@ function coreSeries(n, gen, suffix) {
   return `${ordinal(gen)} generation core i${n} processors`;
 }
 
-const BAD_SUFFIX = new Set(['gb', 'tb', 'mb']);
-
 // Each pattern runs on lowercased text and returns null to skip a match.
 const PATTERNS = [
   // Intel
@@ -61,7 +59,6 @@ const PATTERNS = [
   [
     /\b(?:core\s+)?i([3579])\s?-?\s?(\d{3,5})([a-z]{0,2}\d?)(?![\w.])/g,
     (m) => {
-      if (BAD_SUFFIX.has(m[3])) return null;
       const gen = intelGen(m[2]);
       return { vendor: 'intel', name: `Intel Core i${m[1]}-${m[2]}${m[3].toUpperCase()}`, keys: [coreSeries(m[1], gen, m[3])], newer: gen >= 8 };
     },
@@ -95,7 +92,7 @@ const PATTERNS = [
     /\bpentium\s*(?:processor\s+)?(gold|silver)?\s*(?:processor\s+)?([njg]?)[\s-]?(\d)(\d{3})([a-z]{0,2})(?![\w.])/g,
     (m) => {
       let [, tier = '', p, d, rest, suffix] = m;
-      if (!tier && p === 'g' && +d >= 5) tier = 'gold';
+      if (!tier && +d >= 5 && (p === 'g' || (!p && !`${d}${rest}`.startsWith('68')))) tier = 'gold';
       if (!tier && ((p === 'n' && (d === '5' || d === '6')) || (p === 'j' && d === '5'))) tier = 'silver';
       let key;
       if (tier === 'gold') key = p === 'g' ? `pentium gold g${d}000 series` : d === '4' ? `pentium gold 4000${suffix} series` : suffix === 'y' ? `pentium gold ${d}000y series` : `pentium gold ${d}000 series`;
@@ -134,7 +131,7 @@ const PATTERNS = [
   ],
   [
     /\bryzen\s+(?:pro\s+)?(?:[3579]\s+)?(?:pro\s+)?(\d)(\d{3})([a-z]{0,2}\d?[a-z]?)(?![\w.])/g,
-    (m) => (BAD_SUFFIX.has(m[3]) ? null : { vendor: 'amd', keys: [`ryzen:${m[1]}${m[2]}${m[3]}`, `ryzen:${m[1]}000`], newer: +m[1] >= 3 }),
+    (m) => ({ vendor: 'amd', keys: [`ryzen:${m[1]}${m[2]}${m[3]}`, `ryzen:${m[1]}000`], newer: +m[1] >= 3 }),
   ],
   [/\bryzen\s+(?:pro\s+)?[3579]\s+(?:pro\s+)?(\d)\d{2}[a-z]{0,2}(?![\w.])/g, (m) => ({ vendor: 'amd', keys: [`ryzen:${m[1]}00`], newer: true })],
   [
@@ -170,7 +167,9 @@ function displayName(original, vendor) {
 // Every processor mentioned in `text`, in the order they appear.
 export function findCpus(text) {
   const original = clean(text);
-  const low = original.toLowerCase();
+  // Storage sizes are blanked rather than removed, so `start` and `end` still
+  // index into the original text.
+  const low = original.toLowerCase().replace(/\b(?:\d+\s?[gtm]b|\d{1,3}g)\b/g, (size) => ' '.repeat(size.length));
   const found = [];
   for (const [re, build] of PATTERNS) {
     for (const m of low.matchAll(re)) {

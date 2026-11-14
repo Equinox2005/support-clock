@@ -26,7 +26,7 @@ const product = ({ titleTag, title, price, details }) =>
 
 export const PAGES = {
   'www.amazon.com/dp/B0TESTLAT1': product({
-    titleTag: '<div id="titleSection"><span id="productTitle">%</span></div>',
+    titleTag: '<div id="titleSection"><h1 id="title"><span id="productTitle">%</span></h1></div>',
     title: 'Dell Latitude 7480 14in Laptop, Core i5-7300U 2.6GHz, 8GB RAM, 256GB SSD, Windows 10 Pro (Renewed)',
     price: '$164.99',
     details: `<div id="productOverview_feature_div"><table>
@@ -46,6 +46,13 @@ export const PAGES = {
     price: 'US $89.00',
     details: '',
   }),
+  'www.bestbuy.com/product/hp-14-chromebook/JJGWKPTWJY/sku/6674285': product({
+    titleTag: '<div data-component-name="ProductHeader"><h1>%</h1><div><div>Model: 14a-nm0013dx/D4JR7UA#ABA</div><div>SKU: 6674285</div></div></div>',
+    title: 'HP - 14" Chromebook - MediaTek Kompanio 540 - 4GB Memory - 64GB eMMC - Modern Gray',
+    price: '$179.00',
+    details: `<div id="anchor-product-details"><ul id="key-specs-list"><li>Screen Size 14 inches</li>
+      <li>Screen Resolution 1366 x 768 (HD)</li></ul></div>`,
+  }),
   'www.newegg.com/p/N82E16814137': product({
     titleTag: '<h1 class="product-title">%</h1>',
     title: 'MSI GeForce GTX 1060 6GB GDDR5 PCI Express 3.0 Graphics Card (Refurbished)',
@@ -64,7 +71,7 @@ export const PAGES = {
      </script>`,
   ),
   'www.amazon.com/dp/B0TESTCASE': product({
-    titleTag: '<div id="titleSection"><span id="productTitle">%</span></div>',
+    titleTag: '<div id="titleSection"><h1 id="title"><span id="productTitle">%</span></h1></div>',
     title: 'Slim Protective Case for iPhone 12 Pro Max, Shockproof Cover',
     price: '$9.99',
     details: '',

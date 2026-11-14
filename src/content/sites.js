@@ -26,14 +26,16 @@ globalThis.SUPPORT_CLOCK_SITES = [
   {
     name: 'Best Buy',
     host: /(^|\.)bestbuy\.(com|ca)$/,
-    page: /\/(site|product)\//,
+    page: /^\/site\/[^/]+\/\d+\.p$|^(\/(en|fr)-ca)?\/produ(ct|it)\/[^/]+\/[A-Za-z0-9]+/,
     title: ['.sku-title h1', 'h1'],
-    details: ['[data-testid="specifications-accordion"]', '.specifications-accordion-wrapper', '.shop-specifications'],
+    // The side column repeats the title block once the page is scrolled.
+    // Reading that copy too would redraw the panel.
+    details: ['[data-component-name="ProductHeader"]:not(aside *)', '#anchor-product-details', '[data-testid="specifications-accordion"]', '.specifications-accordion-wrapper', '.shop-specifications'],
   },
   {
     name: 'Newegg',
     host: /(^|\.)newegg\.(com|ca)$/,
-    page: /\/p\//,
+    page: /\/p\/(?!pl(\/|$))[\w-]{6,}/,
     title: ['h1.product-title', 'h1'],
     details: ['.product-bullets', '#product-details .tab-pane', '#product-overview'],
   },
@@ -47,7 +49,7 @@ globalThis.SUPPORT_CLOCK_SITES = [
   {
     name: 'Swappa',
     host: /(^|\.)swappa\.com$/,
-    page: /\/(listing|buy)\//,
+    page: /^\/listing\/view\/|^\/listings\/[a-z0-9-]+/,
     title: ['h1'],
     details: ['#listing_details', '.listing-specs', '#specs'],
   },

@@ -16,7 +16,17 @@ const GOOGLE_POLICY = 'https://support.google.com/chrome/a/answer/6220366';
 const MAC = /\b(macbook|imac|mac mini|mac pro|mac studio)\b/;
 const COMPUTER = /\b(laptop|notebook|desktop|computer|pc|tower|workstation|all-in-one|aio|ultrabook|2-in-1|thinkpad|thinkcentre|latitude|precision|optiplex|inspiron|vostro|xps|elitebook|probook|zbook|elitedesk|prodesk|envy|pavilion|spectre|omen|ideapad|yoga|legion|vivobook|zenbook|rog|tuf|aspire|swift|nitro|predator|surface|galaxy book|mini pc|processor|cpu)\b/;
 
+const EXTRAS = /(\b(with|includes?|and)|&|\+)\s+((?:an?\s+|[\w-]+\s+){0,2})(charger|battery|stand|cooler|power adapter|ac adapter)\b/g;
+// "and CPU liquid cooler" or "with laptop stand" names the part the extra is
+// for, which is how an accessory is described, not something a computer comes with.
+const FOR_A_PART = /\b(cpu|gpu|laptop|notebook)\b/;
+
 const CHROMEBOOK_SOURCE = { label: "Google's Auto Update policy", url: GOOGLE_POLICY };
+
+const fromNow = (date, now) => {
+  const months = monthsUntil(date, now);
+  return months < 1 ? 'less than a month from now' : `about ${span(months)} from now`;
+};
 
 function chromebookFinding(match, now) {
   if (!match.matches.length) {
@@ -24,7 +34,7 @@ function chromebookFinding(match, now) {
       kind: 'chromebook',
       status: 'unknown',
       headline: 'Chromebook model not recognized',
-      model: match.brand ? `${match.brand[0].toUpperCase()}${match.brand.slice(1)} Chromebook` : 'Chromebook',
+      model: `${match.brandName} Chromebook`,
       body: ["Support Clock couldn't match this listing to a model on Google's list. Look up the exact model there before you buy."],
       source: CHROMEBOOK_SOURCE,
     };
@@ -38,7 +48,7 @@ function chromebookFinding(match, now) {
     const body =
       status === 'ended'
         ? [`Google stopped sending ChromeOS and security updates to this model after ${monthLabel(until)}. Chrome on it no longer gets security fixes, and sites slowly stop supporting it.`]
-        : [`Google sends ChromeOS and security updates to this model until ${monthLabel(until)}, about ${span(monthsUntil(until, now))} from now.`];
+        : [`Google sends ChromeOS and security updates to this model until ${monthLabel(until)}, ${fromNow(until, now)}.`];
     if (match.matches.some((d) => d.optIn)) body.push("That date counts the extended updates Google offers this model. They only arrive if the owner opts in on the device; otherwise updates stop sooner.");
     if (match.matches.length > 1) body.push(`Google lists ${match.matches.length} versions under this name, all with the same date.`);
     return {
@@ -56,7 +66,7 @@ function chromebookFinding(match, now) {
   return {
     kind: 'chromebook',
     status,
-    headline: `Updates end ${monthLabel(from)} to ${monthLabel(to)}`,
+    headline: `Updates ${status === 'ended' ? 'ended' : 'end'} ${monthLabel(from)} to ${monthLabel(to)}`,
     model: `${brand} Chromebook, exact model unclear`,
     body: [
       "Google lists several models that fit this listing, and their dates differ. The model number is on the label under the laptop; ask the seller if it isn't in the listing.",
@@ -109,7 +119,7 @@ function phoneFinding(match, now) {
     body: [
       status === 'ended'
         ? `${maker}'s security updates for this model ended in ${monthLabel(model.end)}.`
-        : `${maker} promises security updates for this model until ${monthLabel(model.end)}, about ${span(monthsUntil(model.end, now))} from now.`,
+        : `${maker} promises security updates for this model until ${monthLabel(model.end)}, ${fromNow(model.end, now)}.`,
     ],
     source,
   };
@@ -142,7 +152,7 @@ function windowsFinding(cpu, lists, now) {
 
 function gpuFinding(gpu, now) {
   const support = SUPPORT[gpu.arch];
-  const source = { label: 'NVIDIA driver support', url: NVIDIA_SOURCE };
+  const source = { label: "Tom's Hardware on NVIDIA's driver plan", url: NVIDIA_SOURCE };
   if (support.level === 'current') {
     return { kind: 'gpu', status: 'ok', headline: 'Current NVIDIA drivers', model: gpu.name, body: ["NVIDIA's regular Game Ready drivers still cover this card."], source };
   }
@@ -164,29 +174,36 @@ function gpuFinding(gpu, now) {
 export function checkListing({ title = '', details = '' }, data, { now = Date.now(), lookup = false } = {}) {
   const titleText = lower(title);
   const findings = [];
-  const accessory = (at) => !lookup && looksLikeAccessory(title, at);
+  const accessory = (at, text = title) => !lookup && looksLikeAccessory(text, at);
   const trustDetails = lookup || COMPUTER.test(titleText);
+  // Bare numbers don't count here: "Dell Latitude 5400" is a Windows laptop,
+  // and Google also lists a Latitude 5400 Chromebook.
+  const lookupCode = lookup && matchChromebook(title.replace(/\b\d{4}\b/g, ' '), '', data.chromebooks)?.by === 'code';
 
-  if (isChromebookListing(title)) {
+  if (isChromebookListing(title) || lookupCode) {
     if (accessory(titleText.search(/chrome/))) return [];
     const match = matchChromebook(title, details, data.chromebooks);
-    if (match) findings.push(chromebookFinding(match, now));
-    else findings.push(chromebookFinding({ brand: null, matches: [] }, now));
-    return findings;
+    // No brand and no model code: a headset or mouse that lists Chromebook as a platform.
+    return match ? [chromebookFinding(match, now)] : [];
   }
   if (MAC.test(titleText)) return [];
 
   const phone = matchPhone(title, data.phones);
   if (phone && !accessory(phone.at)) return [phoneFinding(phone, now)];
 
+  // A hit in the spec text is judged on the whole title, minus what a computer
+  // comes with: "Laptop with Charger" is still a laptop.
+  const bare = titleText.replace(EXTRAS, (phrase, _joiner, _word, between) => (FOR_A_PART.test(between) ? phrase : ' '));
+  const accessoryTitle = () => accessory(bare.length, bare);
+
   const inTitle = findCpus(title);
   const cpus = inTitle.length ? inTitle : trustDetails ? findCpus(details) : [];
   const cpu = cpus.find((c) => !c.pc || mentionsWindowsPc(`${title} ${details}`) || lookup);
-  if (cpu && !(inTitle.length && accessory(cpu.start))) findings.push(windowsFinding(cpu, data.windows, now));
+  if (cpu && !(inTitle.length ? accessory(cpu.start) : accessoryTitle())) findings.push(windowsFinding(cpu, data.windows, now));
 
   const gpusInTitle = findGpus(title);
   const gpus = gpusInTitle.length ? gpusInTitle : trustDetails ? findGpus(details) : [];
-  if (gpus[0] && !(gpusInTitle.length && accessory(gpus[0].at))) findings.push(gpuFinding(gpus[0], now));
+  if (gpus[0] && !(gpusInTitle.length ? accessory(gpus[0].at) : accessoryTitle())) findings.push(gpuFinding(gpus[0], now));
   return findings;
 }
 

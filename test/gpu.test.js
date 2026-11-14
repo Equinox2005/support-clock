@@ -23,3 +23,8 @@ test('"GT" and "MX" need NVIDIA or GeForce in front of them', () => {
   assert.equal(first('Mazda MX 500 floor mats'), null);
   assert.equal(first('Ford Mustang GT 500'), null);
 });
+
+test('"Titan" needs NVIDIA, GeForce or GTX in front of it', () => {
+  assert.deepEqual(first('GTX Titan Black 6GB'), ['GeForce GTX Titan Black', 'kepler']);
+  assert.equal(first('OnePlus 11 5G | 16GB RAM+256GB | Dual-SIM | Titan Black | US Factory Unlocked Android Smartphone'), null);
+});

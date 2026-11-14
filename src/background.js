@@ -24,13 +24,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const all = await data();
     if (message.type === 'check') {
       const findings = checkListing(message, all);
-      const tabId = sender.tab?.id;
-      if (tabId !== undefined) {
-        await chrome.storage.session.set({ [`tab:${tabId}`]: { url: sender.tab.url, title: message.title, findings } });
-        await showOnToolbar(tabId, findings);
-      }
+      if (sender.tab) await showOnToolbar(sender.tab.id, findings);
       const { onlyWarnings } = await settings();
-      reply({ findings: onlyWarnings && !findings.some(needsAttention) ? [] : findings });
+      reply({ findings, hidePanel: onlyWarnings && !findings.some(needsAttention) });
     } else if (message.type === 'lookup') {
       reply({ findings: checkListing({ title: message.query }, all, { lookup: true }) });
     } else if (message.type === 'about') {
@@ -39,5 +35,3 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   })().catch((error) => reply({ error: String(error) }));
   return true;
 });
-
-chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(`tab:${tabId}`));

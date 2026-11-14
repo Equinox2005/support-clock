@@ -40,6 +40,7 @@ export function decode(html) {
       return ENTITIES[e.toLowerCase()] ?? `&${e};`;
     })
     .replace(/[®™]/g, '')
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

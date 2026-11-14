@@ -27,8 +27,9 @@ function show(list, empty, findings, expanded) {
 
 async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const stored = tab ? (await chrome.storage.session.get(`tab:${tab.id}`))[`tab:${tab.id}`] : null;
-  show($('page'), $('page-empty'), stored && stored.url === tab.url ? stored.findings : [], false);
+  // Tabs the extension doesn't run on have no content script, so the message is rejected there.
+  const { findings = [] } = tab ? await chrome.tabs.sendMessage(tab.id, { type: 'page' }).catch(() => ({})) : {};
+  show($('page'), $('page-empty'), findings, false);
 
   const { fetched } = await chrome.runtime.sendMessage({ type: 'about' });
   if (fetched) $('fetched').textContent = `Data from ${new Date(`${fetched}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;

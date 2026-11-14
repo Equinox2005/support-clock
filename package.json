@@ -7,9 +7,10 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e/run.js",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs",
+    "live": "node test/live/run.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

@@ -23,7 +23,9 @@ export function tokens(text) {
 
 // Accessory listings name a device without being one: "Case for iPhone 12",
 // "Charger for HP Chromebook 14". `index` is where the device was found.
-const LEAD_IN = /\b(for|fits|compatible with|replacement for|works with|designed for)\b/;
+// "Laptop for Business" is still a laptop; "Hülle für iPhone 12" is a case,
+// so the lead-ins cover the languages of the stores the extension runs on.
+const LEAD_IN = /\b((for|für|pour|para|per)(?! (business|work|workstations?|school|students?|home|office|college|gaming|kids|everyday)\b)|fits|compatible with|works with)\b/;
 const ACCESSORY = /\b(case|cases|cover|covers|screen protectors?|tempered glass|protectors?|skins?|decals?|sleeve|charger|charging cable|power adapter|ac adapter|stylus|keyboard cover|battery|replacement screen|lcd|digitizer|motherboard|heatsink|cooler|water ?block|backplate|bracket|riser|mount|holder|stand)\b/;
 
 export function looksLikeAccessory(title, index) {

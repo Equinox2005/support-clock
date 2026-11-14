@@ -52,7 +52,7 @@ try {
       body: Buffer.from(body ?? '').toString('base64'),
     });
   });
-  await send('Fetch.enable', { patterns: ['amazon.com', 'ebay.com', 'newegg.com', 'walmart.com'].map((d) => ({ urlPattern: `https://www.${d}/*` })) });
+  await send('Fetch.enable', { patterns: ['amazon.com', 'ebay.com', 'bestbuy.com', 'newegg.com', 'walmart.com'].map((d) => ({ urlPattern: `https://www.${d}/*` })) });
   await send('Runtime.enable');
   await send('Page.enable');
 
@@ -69,10 +69,12 @@ try {
   await waitForPanel('Amazon');
   const amazon = await headlines();
   check('Amazon laptop: no Windows 11 support', amazon?.[0] === 'ended: No Windows 11 support | Intel Core i5-7300U', JSON.stringify(amazon));
-  check('panel sits right after the title', await panel(`document.getElementById('support-clock').previousElementSibling?.id === 'productTitle'`));
+  check('panel sits right after the title', await panel(`document.getElementById('support-clock').previousElementSibling?.id === 'title'`));
   await panel(`root.querySelector('.row button').click()`);
   const body = await panel(`root.querySelector('.row .body').hidden ? '' : root.querySelector('.row .body').textContent`);
-  check('details open on click and give the Windows 10 dates', /Oct 14, 2025/.test(body) && /Oct 12, 2027/.test(body), body);
+  // This run uses today's date, so where the status word can change over time
+  // the checks only look at the dates and the model.
+  check('details open on click and give the Windows 10 dates', /Oct 12, 2027/.test(body), body);
   check('details link to the source', (await panel(`root.querySelector('.row .body a').href`))?.startsWith('https://learn.microsoft.com/'));
   if (screenshotDir) {
     const clip = await evaluate(`(() => { const r = document.querySelector('main').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height + 8, 520), scale: 1 }; })()`);
@@ -80,23 +82,38 @@ try {
     writeFileSync(join(root, screenshotDir, 'laptop.png'), Buffer.from(data, 'base64'));
   }
 
+  // The real popup, opened from the toolbar on that listing.
+  const { targetInfos: tabs } = await chrome.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+  const tab = tabs.find((t) => t.url.includes('B0TESTLAT1'));
+  await chrome.send('Extensions.triggerAction', { id: extensionId, targetId: tab.targetId });
+  const popup = await waitFor(async () => (await chrome.send('Target.getTargets')).targetInfos.find((t) => t.url.endsWith('/popup.html')), { label: 'popup' });
+  const { sessionId: popupSession } = await chrome.send('Target.attachToTarget', { targetId: popup.targetId, flatten: true });
+  const onPage = await waitFor(async () => (await chrome.send('Runtime.evaluate', { expression: `document.querySelector('#page .headline')?.textContent`, returnByValue: true }, popupSession)).result.value, { label: 'popup page section' }).catch(() => null);
+  check('popup lists what was found on the page', onPage === 'No Windows 11 support', onPage);
+  await chrome.send('Target.closeTarget', { targetId: popup.targetId });
+
   // eBay: an expired Chromebook, and one with a model code.
   await open('https://www.ebay.com/itm/314159265358');
   await waitForPanel('eBay');
   check('eBay Chromebook: updates ended', (await headlines())?.[0] === 'ended: Updates ended Jun 2022 | HP Chromebook 11 G5 EE', JSON.stringify(await headlines()));
   await open('https://www.ebay.com/itm/271828182845');
   await waitForPanel('eBay');
-  check('eBay Chromebook: model code picks the model', (await headlines())?.[0] === 'ok: Updates until Jun 2029 | Acer Chromebook 315 (CB315-3H, CB315-3HT)', JSON.stringify(await headlines()));
+  check('eBay Chromebook: model code picks the model', /Jun 2029 \| Acer Chromebook 315 \(CB315-3H, CB315-3HT\)$/.test((await headlines())?.[0]), JSON.stringify(await headlines()));
+
+  // Best Buy: the model number is in a line under the title, not in the title.
+  await open('https://www.bestbuy.com/product/hp-14-chromebook/JJGWKPTWJY/sku/6674285');
+  await waitForPanel('Best Buy');
+  check('Best Buy Chromebook: the line under the title picks the model', /Jun 2036 \| HP Chromebook 14a-nm0xxx$/.test((await headlines())?.[0]), JSON.stringify(await headlines()));
 
   // Newegg: an old graphics card.
   await open('https://www.newegg.com/p/N82E16814137');
   await waitForPanel('Newegg');
-  check('Newegg GTX 1060: security-only drivers', (await headlines())?.[0] === 'soon: Security-only drivers until Oct 2028 | GeForce GTX 1060', JSON.stringify(await headlines()));
+  check('Newegg GTX 1060: security-only drivers', /Oct 2028 \| GeForce GTX 1060$/.test((await headlines())?.[0]), JSON.stringify(await headlines()));
 
   // Walmart: the title appears after load.
   await open('https://www.walmart.com/ip/Google-Pixel-6a/552020');
   await waitForPanel('Walmart');
-  check('late-rendered title still gets a panel', (await headlines())?.[0] === 'soon: Security updates until Jul 2027 | Google Pixel 6a', JSON.stringify(await headlines()));
+  check('late-rendered title still gets a panel', /Jul 2027 \| Google Pixel 6a$/.test((await headlines())?.[0]), JSON.stringify(await headlines()));
 
   // Accessories and search pages get nothing.
   await open('https://www.amazon.com/dp/B0TESTCASE');

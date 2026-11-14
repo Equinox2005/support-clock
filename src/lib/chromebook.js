@@ -18,9 +18,9 @@ function parseName(name) {
   const inParens = [...lowered.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]).join(' ');
   const outside = lowered.replace(/\([^)]*\)/g, ' ');
   const codes = new Set();
-  const consider = (token, parenthesised) => {
+  const consider = (token) => {
     const t = token.replace(/(\d)x+$/, '$1');
-    if (parenthesised && /^\d{4}$/.test(t)) {
+    if (/^\d{4}$/.test(t)) {
       codes.add(t);
       return true;
     }
@@ -31,13 +31,15 @@ function parseName(name) {
     }
     return false;
   };
-  for (const t of tokens(inParens)) consider(t, true);
-  const base = [...new Set(tokens(outside).filter((t) => !IGNORED.has(t) && !consider(t, false)))];
+  for (const t of tokens(inParens)) consider(t);
+  const base = [...new Set(tokens(outside).filter((t) => !IGNORED.has(t) && !consider(t)))];
   return { codes: [...codes], base };
 }
 
 export function prepareChromebooks(data) {
-  const devices = data.devices.map((d) => ({ ...d, ...parseName(d.name), brandKey: d.brand.toLowerCase() }));
+  // Google's table has a few rows twice. One copy is enough.
+  const rows = [...new Map(data.devices.map((d) => [JSON.stringify(d), d])).values()];
+  const devices = rows.map((d) => ({ ...d, ...parseName(d.name), brandKey: d.brand.toLowerCase() }));
   const brands = [...new Set(devices.map((d) => d.brandKey))];
   return { devices, brands, source: data.source, fetched: data.fetched };
 }
@@ -59,7 +61,7 @@ const codeHit = (code, listingTokens, brandKnown) => {
   let best = 0;
   for (const t of listingTokens) {
     if (t === code) best = Math.max(best, code.length);
-    else if (code.length >= 5 && /[a-z]/.test(code) && t.startsWith(code)) best = Math.max(best, code.length);
+    else if (/[a-z]/.test(code) && t.startsWith(code) && (code.length >= 5 || /^[a-z]{0,3}(-|$)/.test(t.slice(code.length)))) best = Math.max(best, code.length);
   }
   // A bare number like Dell's "3180" is only trusted next to the brand name.
   return /^\d+$/.test(code) && !brandKnown ? 0 : best;
@@ -80,16 +82,24 @@ export function matchChromebook(title, details, index) {
     if (score > best) [best, matches] = [score, [device]];
     else if (score && score === best) matches.push(device);
   }
+  const titleTokens = new Set(tokens(title));
+  if (matches.length > 1) {
+    const fit = (d) => (d.base.every((t) => titleTokens.has(t)) ? d.base.length : 0);
+    const top = Math.max(...matches.map(fit));
+    if (top) matches = matches.filter((d) => fit(d) === top);
+  }
   if (matches.length) return { brand, matches, by: 'code' };
   if (!brand) return null;
 
-  const titleTokens = new Set(tokens(title));
   for (const device of pool) {
-    const words = device.base.filter((t) => !GENERIC.has(t));
-    if (!words.length || !device.base.every((t) => titleTokens.has(t))) continue;
-    const score = words.length;
+    // Some models are listed only as "... Enterprise", a word listings leave
+    // out. It may be missing at half a point, so a plain twin still wins.
+    const base = device.base.filter((t) => t !== 'enterprise' || titleTokens.has(t));
+    const words = base.filter((t) => !GENERIC.has(t));
+    if (!words.length || !base.every((t) => titleTokens.has(t))) continue;
+    const score = words.length - (base.length < device.base.length ? 0.5 : 0);
     if (score > best) [best, matches] = [score, [device]];
     else if (score === best) matches.push(device);
   }
-  return matches.length ? { brand, matches, by: 'name' } : { brand, matches: [], by: null };
+  return matches.length ? { brand, matches, by: 'name' } : { brand, brandName: pool[0].brand, matches: [], by: null };
 }

@@ -39,7 +39,7 @@ function architecture(prefix, number) {
 }
 
 const GPU = /\b(?:(?:nvidia|geforce)\s+)*(?:(gtx|rtx)\s*-?\s*(\d{3,4})|(?<=(?:nvidia|geforce)\s+)(gt|mx)\s*-?\s*(\d{3,4}))(?:\s*(ti|super))?\b/g;
-const TITAN = /\b(?:nvidia\s+|geforce\s+)*titan\s+(xp|x|v|black|z)\b/g;
+const TITAN = /\b(?:nvidia|geforce|gtx)\s+titan\s+(xp|x|v|black|z)\b/g;
 
 export function findGpus(text) {
   const low = lower(text);
@@ -54,7 +54,7 @@ export function findGpus(text) {
   }
   for (const m of low.matchAll(TITAN)) {
     const arch = m[1] === 'black' || m[1] === 'z' ? 'kepler' : 'security-only';
-    found.push({ name: `GeForce GTX Titan ${m[1] === 'xp' ? 'Xp' : m[1].toUpperCase()}`, arch, at: m.index });
+    found.push({ name: `GeForce GTX Titan ${m[1][0].toUpperCase()}${m[1].slice(1)}`, arch, at: m.index });
   }
   return found.sort((a, b) => a.at - b.at);
 }
