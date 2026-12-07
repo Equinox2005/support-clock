@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-11-16",
+  "fetched": "2026-12-07",
   "iphone": {
     "source": "https://endoflife.date/iphone",
     "models": [
@@ -208,7 +208,7 @@
       {"name":"Galaxy A04e","released":"2022-11-07"},
       {"name":"W23 Flip","released":"2022-10-21"},
       {"name":"W23","released":"2022-10-21"},
-      {"name":"Galaxy A04","released":"2022-10-10"},
+      {"name":"Galaxy A04","released":"2022-10-10","end":"2026-12-02","ended":true},
       {"name":"Galaxy A04s","released":"2022-09-22","end":"2026-10-06","ended":true},
       {"name":"Galaxy A23 5G","released":"2022-09-02","end":"2026-10-06","ended":true},
       {"name":"Galaxy Z Fold4","released":"2022-08-25","end":"2027-08-25"},
