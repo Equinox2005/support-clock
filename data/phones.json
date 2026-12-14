@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-12-07",
+  "fetched": "2026-12-14",
   "iphone": {
     "source": "https://endoflife.date/iphone",
     "models": [
@@ -107,6 +107,13 @@
   "galaxy": {
     "source": "https://endoflife.date/samsung-mobile",
     "models": [
+      {"name":"W27","released":"2026-10-29"},
+      {"name":"Galaxy F70 5G","released":"2026-10-18","end":"2031-10-18"},
+      {"name":"Galaxy M08","released":"2026-10-08","end":"2032-09-30"},
+      {"name":"Galaxy F08","released":"2026-10-08","end":"2032-09-30"},
+      {"name":"Galaxy A08","released":"2026-09-21","end":"2032-09-30"},
+      {"name":"Galaxy A07s","released":"2026-09-21","end":"2032-08-31"},
+      {"name":"Galaxy A18","released":"2026-09-15","end":"2032-10-31"},
       {"name":"Galaxy S26 FE","released":"2026-09-04","end":"2033-09-04"},
       {"name":"Galaxy Z Flip8","released":"2026-08-07","end":"2033-08-07"},
       {"name":"Galaxy Z Fold8","released":"2026-08-07","end":"2033-08-07"},
@@ -204,8 +211,8 @@
       {"name":"Galaxy S23","released":"2023-02-17","end":"2028-02-17"},
       {"name":"Galaxy F04","released":"2023-01-12","end":"2027-01-12"},
       {"name":"Galaxy A14 5G","released":"2023-01-05","end":"2027-01-05"},
-      {"name":"Galaxy M04","released":"2022-12-16"},
-      {"name":"Galaxy A04e","released":"2022-11-07"},
+      {"name":"Galaxy M04","released":"2022-12-16","end":"2026-12-08","ended":true},
+      {"name":"Galaxy A04e","released":"2022-11-07","end":"2026-12-08","ended":true},
       {"name":"W23 Flip","released":"2022-10-21"},
       {"name":"W23","released":"2022-10-21"},
       {"name":"Galaxy A04","released":"2022-10-10","end":"2026-12-02","ended":true},
